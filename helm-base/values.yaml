@@ -1,0 +1,17 @@
+replicaCount: 3
+
+image:
+  repository: nginx
+  tag: latest
+
+serviceAccount:
+  create: true
+  name: "my-app-sa"
+  annotations: {}
+
+rbac:
+  create: true
+  rules:
+    - apiGroups: [""]
+      resources: ["pods", "services", "configmaps"]
+      verbs: ["get", "list", "watch", "create", "update"]
