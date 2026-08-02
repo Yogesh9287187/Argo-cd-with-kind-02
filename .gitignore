@@ -1,4 +1,6 @@
-.terraform.*
-.terraform.tfstate.*
+terraform/
+terraform.tfstate
+terraform.tfstate.backup
+.terraform.lock.hcl
 local-dev-cluster-config
 k8s_helm_cheat_sheet.txt
