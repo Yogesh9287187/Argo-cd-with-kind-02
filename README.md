@@ -1,26 +1,22 @@
-# Local Kubernetes GitOps with Kind and Argo CD
+# Basic Argo CD Namespace Test
 
-This repository provisions a local Kind cluster and uses Argo CD App-of-Apps and Sync Waves to install and configure the platform.
+This is a minimal project for testing how Argo CD manages a namespace and its namespaced Kubernetes resources.
 
-## Components
+## Managed Resources
 
-- Kind local Kubernetes cluster
-- Argo CD
-- cert-manager
-- Secrets Store CSI Driver
-- Envoy Gateway and Gateway API
-- Namespaces and Kubernetes RBAC
-- ConfigMap configuration
-- Cert-manager self-signed certificate
-- Internal HTTPS Gateway
+- `internal-gateway` Namespace
+- `gateway-ops-sa` ServiceAccount
+- `gateway-resource-reader` Role
+- `gateway-resource-reader-binding` RoleBinding
+
+No cert-manager, CSI driver, Gateway API, ConfigMap, or other infrastructure is required.
 
 ## Prerequisites
 
 - Docker
 - Kind
 - kubectl
-- Argo CD CLI (optional)
-- A Git remote for this repository
+- A GitHub repository for this project
 
 ## 1. Create the Kind Cluster
 
@@ -37,89 +33,83 @@ kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/st
 kubectl wait --for=condition=available --timeout=300s deployment/argocd-server -n argocd
 ```
 
-Retrieve the initial admin password:
+Get the initial password:
 
 ```bash
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo
 ```
 
-Port-forward the Argo CD UI:
+Open the UI:
 
 ```bash
 kubectl port-forward svc/argocd-server -n argocd 8081:443
 ```
 
-Open `https://localhost:8081` and log in as `admin`.
+Log in at `https://localhost:8081` with username `admin`.
 
-## 3. Configure the Git Remote
+## 3. Configure and Push Git
 
-Replace `YOUR_USERNAME` in both repository URL fields:
+Set the repository URLs in:
 
 - `bootstrap/root-app.yaml`
 - `infrastructure/platform-config-app.yaml`
 
-The URLs must point to this repository and its `main` branch.
+Then push:
 
 ```bash
 git add .
-git commit -m "Configure Kind and Argo CD GitOps"
+git commit -m "Add basic Argo CD namespace test"
 git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/Argo-cd-with-kind.git
+git remote add origin https://github.com/Yogesh9287187/Argo-cd-with-kind-02.git
 git push -u origin main
 ```
 
-If an origin already exists, update it instead:
-
-```bash
-git remote set-url origin https://github.com/YOUR_USERNAME/Argo-cd-with-kind.git
-git push -u origin main
-```
-
-## 4. Bootstrap GitOps
-
-Apply only the root application:
+## 4. Bootstrap Argo CD
 
 ```bash
 kubectl apply -f bootstrap/root-app.yaml
 ```
 
-Argo CD will install the infrastructure Applications first, then reconcile the platform configuration in Sync Wave order.
+The root Application creates only the `platform-config` Application.
+
+## Verify
+
+```bash
+kubectl get applications -n argocd
+kubectl get namespace internal-gateway
+kubectl get serviceaccount,role,rolebinding -n internal-gateway
+```
+
+## Test Self-Healing
+
+Delete a managed resource and watch Argo CD recreate it:
+
+```bash
+kubectl delete serviceaccount gateway-ops-sa -n internal-gateway
+kubectl get serviceaccount gateway-ops-sa -n internal-gateway -w
+```
+
+Stop watching with `Ctrl+C`.
+
+Delete and recreate the namespace to test the complete resource lifecycle:
+
+```bash
+kubectl delete namespace internal-gateway
+kubectl get namespace internal-gateway -w
+```
+
+Argo CD should recreate the namespace and then recreate all resources inside it.
 
 ## Repository Structure
 
 ```text
-kind/
-  kind-config.yaml
-bootstrap/
-  root-app.yaml
-infrastructure/
-  cert-manager.yaml
-  csi-driver.yaml
-  envoy-gateway.yaml
-  platform-config-app.yaml
+kind/kind-config.yaml
+bootstrap/root-app.yaml
+infrastructure/platform-config-app.yaml
 platform-config/base/
   kustomization.yaml
   00-namespaces.yaml
-  01-cluster-rbac.yaml
   02-namespaced-rbac.yaml
-  03-configmaps.yaml
-  04-tls-certs.yaml
-  05-internal-gateway.yaml
-```
-
-## Verify the Deployment
-
-```bash
-kubectl get applications -n argocd
-kubectl get secret internal-gateway-tls -n internal-gateway
-kubectl get gateway -n internal-gateway
-```
-
-Test Argo CD self-healing:
-
-```bash
-kubectl delete configmap gateway-routing-config -n internal-gateway
-kubectl get configmap gateway-routing-config -n internal-gateway -w
 ```
 
 ## Cleanup

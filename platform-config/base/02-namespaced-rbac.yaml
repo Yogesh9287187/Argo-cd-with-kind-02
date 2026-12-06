@@ -9,19 +9,19 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: gateway-secret-reader
+  name: gateway-resource-reader
   namespace: internal-gateway
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 rules:
   - apiGroups: [""]
-    resources: ["secrets", "configmaps"]
+    resources: ["pods", "services"]
     verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: gateway-secret-reader-binding
+  name: gateway-resource-reader-binding
   namespace: internal-gateway
   annotations:
     argocd.argoproj.io/sync-wave: "0"
@@ -31,5 +31,5 @@ subjects:
     namespace: internal-gateway
 roleRef:
   kind: Role
-  name: gateway-secret-reader
+  name: gateway-resource-reader
   apiGroup: rbac.authorization.k8s.io
