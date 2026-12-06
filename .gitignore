@@ -1,6 +1,15 @@
-terraform/
-terraform.tfstate
-terraform.tfstate.backup
-.terraform.lock.hcl
-local-dev-cluster-config
-k8s_helm_cheat_sheet.txt
+# Local Kubernetes tooling
+kubeconfig
+*.kubeconfig
+
+# Kind
+kind-exporter
+
+# Generated certificates and keys
+*.crt
+*.key
+*.pem
+
+# macOS / Windows / Linux editor noise
+.DS_Store
+Thumbs.db
