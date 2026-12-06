@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/YOUR_USERNAME/Argo-cd-with-kind.git
+    repoURL: https://github.com/Yogesh9287187/Argo-cd-with-kind-02.git
     targetRevision: main
     path: platform-config/base
   destination:
